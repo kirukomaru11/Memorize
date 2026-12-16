@@ -254,8 +254,8 @@ class DeckEditor(PopupDialog):
         group = Adw.PreferencesGroup()
         page = GroupsPage()
         page.add(group)
-        toolbar = Adw.ToolbarView(content=page)
-        header = Adw.HeaderBar()
+        toolbar = ToolbarView(content=page)
+        header = Gtk.HeaderBar()
         toolbar.add_top_bar(header)
         nav = Adw.NavigationView()
         p = Adw.NavigationPage.new(toolbar, deck.name if deck else "New Deck")
@@ -558,14 +558,14 @@ class AnkiImport(Adw.Dialog):
     deck_drop_down = GObject.Property(type=Gtk.DropDown)
     def __init__(self, file, deck, root=None):
         page = GroupsPage()
-        toolbar = Adw.ToolbarView(content=page)
+        toolbar = ToolbarView(content=page)
         super().__init__(title="Import Cards", child=toolbar, content_width=540, content_height=540)
         actions = Gio.SimpleActionGroup()
         self.insert_action_group("importcards", actions)
         actions.add_action(Gio.SimpleAction.new("add-field", get_variant("str").get_type()))
         actions.lookup_action("add-field").connect("activate", self.__class__.add_field, self)
         self.deck = deck
-        header = Adw.HeaderBar()
+        header = Gtk.HeaderBar()
         toolbar.add_top_bar(header)
         self.apkg = f = ZipFile(file.peek_path())
         name = "collection.anki21"
@@ -613,7 +613,7 @@ class AnkiImport(Adw.Dialog):
         header.pack_start(Button(callback=self.__class__.start_import, css_classes=["suggested-action"], tooltip_text="Import", icon_name="document-send"))
         header.pack_end(Button(callback=self.__class__.set_media_location, tooltip_text="Media Location", icon_name="applications-multimedia"))
         b = Gtk.Box(css_classes=["linked"])
-        bottom_bar = Adw.HeaderBar(title_widget=b, show_start_title_buttons=False, show_end_title_buttons=False)
+        bottom_bar = Gtk.HeaderBar(title_widget=b, show_title_buttons=False)
         toolbar.add_bottom_bar(bottom_bar)
         if len(self.types) > 1: b.append(self.drop_down)
         self.decks_drop_down = Gtk.DropDown(css_classes=["raised"], model=Gtk.StringList.new(sorted(self.decks.keys(), key=alphabetical_sort)))
@@ -796,7 +796,7 @@ class AnkiImport(Adw.Dialog):
         d.front.text += s
         d.back.text += s
 
-class CardsList(Adw.Bin):
+class CardsList(Bin):
     deck = GObject.Property(type=Deck)
     view = GObject.Property(type=Gtk.ColumnView)
     filter = GObject.Property(type=Gtk.EveryFilter)
@@ -833,7 +833,7 @@ class CardsList(Adw.Bin):
                 App.default.lookup_action("show-hidden").bind_property("state", c, "visible", DEFAULT_BIND, unpack_bind)
                 c.connect("notify::visible", self.__class__.hidden_changed)
             view.append_column(c)
-        toolbar = Adw.ToolbarView(content=Gtk.Overlay(child=Gtk.ScrolledWindow(child=view)))
+        toolbar = ToolbarView(content=Gtk.Overlay(child=Gtk.ScrolledWindow(child=view)))
         super().__init__(child=toolbar)
         self.add_css_class(self.__class__.__name__.lower())
         self.view = view
@@ -850,7 +850,7 @@ class CardsList(Adw.Bin):
         self.status.bind_property("visible", self.view, "visible", INVERT_BIND)
         toolbar.get_content().add_overlay(self.status)
         self.deck = deck
-        header = Adw.HeaderBar()
+        header = Gtk.HeaderBar()
         header.pack_start(Button(icon_name="document-new", tooltip_text="New Card", callback=self.__class__.new_card))
         header.pack_end(PopupDialogButton())
         toolbar.add_top_bar(header)
@@ -1109,8 +1109,8 @@ class CardEditor(PopupDialog):
         if not cards:
             cards = []
         page = GroupsPage()
-        toolbar = Adw.ToolbarView(content=page)
-        header = Adw.HeaderBar()
+        toolbar = ToolbarView(content=page)
+        header = Gtk.HeaderBar()
         header.pack_end(PopupDialogButton())
         toolbar.add_top_bar(header)
         super().__init__(title=f"Edit {len(cards)} Cards" if len(cards) > 1 else "Edit Card" if cards else "New Card", content=toolbar, dialog_kwargs={"content_width": 580, "content_height": 500}, window_kwargs={"default_width": 580, "default_height": 500})
@@ -1392,7 +1392,7 @@ class Review(Adw.BreakpointBin):
     deck = GObject.Property(type=Deck)
     status = GObject.Property(type=Adw.StatusPage)
     context = GObject.Property(type=Context)
-    card = GObject.Property(type=Adw.Bin)
+    card = GObject.Property(type=Bin)
     side = GObject.Property(type=str, default="Front")
     cards = GObject.Property(type=object)
     review_duration = GObject.Property(type=GLib.DateTime)
@@ -1403,14 +1403,14 @@ class Review(Adw.BreakpointBin):
 
     def __init__(self, deck):
         status = Adw.StatusPage(focusable=True)
-        card = Adw.Bin(css_name="card", focusable=True, hexpand=True, vexpand=True)
+        card = Bin(css_name="card", focusable=True, hexpand=True, vexpand=True)
         card.connect("map", self.__class__.card_map)
         status.bind_property("visible", card, "visible", INVERT_BIND)
-        toolbar = Adw.ToolbarView(content=Gtk.Overlay(child=Gtk.ScrolledWindow(child=Gtk.Viewport(child=card))))
+        toolbar = ToolbarView(content=Gtk.Overlay(child=Gtk.ScrolledWindow(child=Gtk.Viewport(child=card))))
         toolbar.get_content().add_overlay(status)
-        header = Adw.HeaderBar()
+        header = Gtk.HeaderBar()
         toolbar.add_top_bar(header)
-        bottom = Adw.HeaderBar(title_widget=Button(css_classes=["flat", "circular"], callback=self.__class__.button_change_sides), show_end_title_buttons=False, show_start_title_buttons=False, show_back_button=False)
+        bottom = Gtk.HeaderBar(title_widget=Button(css_classes=["flat", "circular"], callback=self.__class__.button_change_sides), show_title_buttons=False)
         bottom.get_title_widget().bind_property("icon-name", bottom.get_title_widget(), "tooltip-text", DEFAULT_BIND, self.__class__.button_bind_tooltip)
         for n, d in enumerate(({"Good": "thumbs-up", "Easy": "face-cool"}, {"Again": "face-tired", "Hard": "thumbs-down"})):
             b = Gtk.Box(css_classes=["linked"])
@@ -1575,7 +1575,7 @@ class Review(Adw.BreakpointBin):
         if self.context and self.context.get_mapped(): return self.context.popdown()
         if signal != "released": return
         w = self.pick(x, y, Gtk.PickFlags.DEFAULT)
-        if w and b == 1 and w.get_ancestor(Adw.Bin) == self.card: self.card.grab_focus()
+        if w and b == 1 and w.get_ancestor(Bin) == self.card: self.card.grab_focus()
         if self.cards and b == 3:
             self.context = self.context or Context()
             self.context.widget = self.cards[0]
@@ -1841,8 +1841,8 @@ class Stats(Adw.BreakpointBin):
     box = GObject.Property(type=Gtk.Box)
     def __init__(self, deck):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
-        toolbar = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=box))
-        header = Adw.HeaderBar()
+        toolbar = ToolbarView(content=Gtk.ScrolledWindow(child=box))
+        header = Gtk.HeaderBar()
         toolbar.add_top_bar(header)
         super().__init__(css_name="stats", child=toolbar, height_request=1, width_request=1)
         b = Adw.Breakpoint.new(Adw.BreakpointCondition.new_length(Adw.BreakpointConditionLengthType.MAX_WIDTH, 1000, Adw.LengthUnit.PX))
@@ -1960,10 +1960,10 @@ class Window(Window):
         self.catalog = Adw.WrapBox(child_spacing=10, line_spacing=10)
         scrolled = Gtk.ScrolledWindow(child=self.catalog)
         scrolled.connect("edge-reached", self.__class__.load_more)
-        toolbar = Adw.ToolbarView(content=Gtk.Overlay(child=scrolled))
+        toolbar = ToolbarView(content=Gtk.Overlay(child=scrolled))
         self.status = Adw.StatusPage(visible=False)
         toolbar.get_content().add_overlay(self.status)
-        header = Adw.HeaderBar()
+        header = Gtk.HeaderBar()
         m = Menu({
             "New Deck": "new-deck",
             "Import Data": "import-data",
