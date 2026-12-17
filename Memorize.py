@@ -677,7 +677,7 @@ class AnkiImport(Adw.Dialog):
         self = b.get_ancestor(AnkiImport)
         if not self: return
         if not self.drop_down.get_selected_item(): return self.close()
-        self.set_child(Adw.Spinner())
+        self.set_child(Spinner())
         Task(self.do_import).start()
 
     def do_import(self):
@@ -846,7 +846,7 @@ class CardsList(Bin):
         self.hidden_changed()
         Window.controller_init(self)
         self.view = view
-        self.status = Adw.StatusPage(visible=False)
+        self.status = StatusPage(visible=False)
         self.status.bind_property("visible", self.view, "visible", INVERT_BIND)
         toolbar.get_content().add_overlay(self.status)
         self.deck = deck
@@ -1390,7 +1390,7 @@ class CardEditor(PopupDialog):
 class Review(Adw.BreakpointBin):
     title = GObject.Property(type=Gtk.Label)
     deck = GObject.Property(type=Deck)
-    status = GObject.Property(type=Adw.StatusPage)
+    status = GObject.Property(type=StatusPage)
     context = GObject.Property(type=Context)
     card = GObject.Property(type=Bin)
     side = GObject.Property(type=str, default="Front")
@@ -1402,7 +1402,7 @@ class Review(Adw.BreakpointBin):
     automatic_mode = GObject.Property(type=bool, default=False)
 
     def __init__(self, deck):
-        status = Adw.StatusPage(focusable=True)
+        status = StatusPage(focusable=True)
         card = Bin(css_name="card", focusable=True, hexpand=True, vexpand=True)
         card.connect("map", self.__class__.card_map)
         status.bind_property("visible", card, "visible", INVERT_BIND)
@@ -1866,7 +1866,7 @@ class Stats(Adw.BreakpointBin):
         if not show_hidden:
             cards = [i for i in cards if not i.hidden]
         if not cards:
-            self.box.append(Adw.StatusPage(valign=Gtk.Align.CENTER, vexpand=True, title="No Cards", icon_name="document-new-symbolic"))
+            self.box.append(StatusPage(valign=Gtk.Align.CENTER, vexpand=True, title="No Cards", icon_name="document-new-symbolic"))
             return
         reviews = self.deck.get_reviews()
         hour = calendar = all_cards = future = None
@@ -1961,7 +1961,7 @@ class Window(Window):
         scrolled = Gtk.ScrolledWindow(child=self.catalog)
         scrolled.connect("edge-reached", self.__class__.load_more)
         toolbar = ToolbarView(content=Gtk.Overlay(child=scrolled))
-        self.status = Adw.StatusPage(visible=False)
+        self.status = StatusPage(visible=False)
         toolbar.get_content().add_overlay(self.status)
         header = Gtk.HeaderBar()
         m = Menu({
