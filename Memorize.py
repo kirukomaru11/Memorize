@@ -257,7 +257,7 @@ class DeckEditor(PopupDialog):
     rows = GObject.Property(type=object)
     new_cards_review_order_model = Gtk.StringList.new(Deck.new_cards_review_orders)
     def __init__(self, deck=None):
-        group = Adw.PreferencesGroup()
+        group = RowsGroup()
         page = GroupsPage()
         page.add(group)
         toolbar = ToolbarView(content=page)
@@ -279,7 +279,7 @@ class DeckEditor(PopupDialog):
         new_cards_per_day.set_properties(title="New Cards/Day", value=20)
         new_cards_review_order = Adw.ComboRow(title="New Cards Review Order", model=self.__class__.new_cards_review_order_model)
         self.rows.append(new_cards_review_order)
-        group = Adw.PreferencesGroup()
+        group = RowsGroup()
         page.add(group)
         for i in (new_cards_per_day, new_cards_review_order):
             self.rows.append(i)
@@ -307,7 +307,7 @@ class DeckEditor(PopupDialog):
     def review_order_to(b, v): return Deck.new_cards_review_orders[v]
 
     def do_advanced(self, page):
-        group = Adw.PreferencesGroup()
+        group = RowsGroup()
         a = Adw.ExpanderRow(title="Advanced")
         group.add(a)
         page.add(group)
@@ -585,9 +585,9 @@ class AnkiImport(Adw.Dialog):
             GLib.spawn_command_line_sync(f"zstd -d \"{f1}\" -o \"{file}\"")
             delete(f1)
         else: f.extract(name, path=CACHE)
-        group = Adw.PreferencesGroup()
+        group = RowsGroup()
         page.add(group)
-        group2 = Adw.PreferencesGroup()
+        group2 = RowsGroup()
         page.add(group2)
         self.data = Data(file, readonly=True)
         self.types = {}
@@ -1138,14 +1138,14 @@ class CardEditor(PopupDialog):
             self.replace = replace
             self.replace.connect("activate", self.__class__.replace_activate)
             self.replace.connect("icon-press", self.__class__.icon_press)
-        group = Adw.PreferencesGroup()
+        group = RowsGroup()
         front = TextRow(title="Front")
         back = TextRow(title="Back")
         for i in (front, back):
             self.rows.append(i)
             group.add(i)
         page.add(group)
-        group = Adw.PreferencesGroup()
+        group = RowsGroup()
         page.add(group)
         hidden = Adw.SwitchRow(title="Hidden")
         self.rows.append(hidden)
@@ -1218,7 +1218,7 @@ class CardEditor(PopupDialog):
         return [prefix, d, suffix]
 
     def do_advanced(self, page):
-        group = Adw.PreferencesGroup()
+        group = RowsGroup()
         page.add(group)
         a = Adw.ExpanderRow(title="Advanced")
         group.add(a)
@@ -1314,7 +1314,7 @@ class CardEditor(PopupDialog):
     @staticmethod
     def add_media(b):
         self = CardEditor.get_self(b)
-        group = Adw.PreferencesGroup()
+        group = RowsGroup()
         group.add(URIRow(multiple=False))
         p = Prompt(callback=self.__class__.do_add_media, confirm_callback=False, heading="Add URI", extra_child=group)
         p.editor = self
@@ -1511,7 +1511,7 @@ class Review(Adw.BreakpointBin):
     @staticmethod
     def automatic_mode_changed(a, c, self):
         if a.get_state().unpack() and self.cards:
-            g = Adw.PreferencesGroup()
+            g = RowsGroup()
             r = Adw.SpinRow.new_with_range(1, 1e3, 1)
             r.set_title("Seconds")
             self.bind_property("automatic-mode-seconds", r, "value", SYNC_BIND)
@@ -1964,7 +1964,7 @@ class Window(Window):
         self.add_action(Gio.SimpleAction.new("context", get_variant("str").get_type()))
         self.lookup_action("context").connect("activate", Context.activate, self)
         self.view = Adw.NavigationView()
-        self.catalog = Adw.WrapBox(child_spacing=10, line_spacing=10)
+        self.catalog = WrapBox(child_spacing=10, line_spacing=10)
         scrolled = Gtk.ScrolledWindow(child=self.catalog)
         scrolled.connect("edge-reached", self.__class__.load_more)
         toolbar = ToolbarView(content=Gtk.Overlay(child=scrolled))
