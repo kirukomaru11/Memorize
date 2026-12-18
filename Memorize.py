@@ -261,7 +261,7 @@ class DeckEditor(PopupDialog):
         page = GroupsPage()
         page.add(group)
         toolbar = ToolbarView(content=page)
-        header = Gtk.HeaderBar()
+        header = HeaderBar()
         toolbar.add_top_bar(header)
         nav = Adw.NavigationView()
         p = Adw.NavigationPage.new(toolbar, deck.name if deck else "New Deck")
@@ -269,9 +269,9 @@ class DeckEditor(PopupDialog):
         super().__init__(content=nav, dialog_kwargs={"content_width": 600, "content_height": 600}, window_kwargs={"default_width": 600, "default_height": 600})
         self.rows = []
         self.deck = deck
-        name_row = Adw.EntryRow(title="Name")
+        name_row = EntryRow(title="Name")
         cover = URIRow(title="Cover", multiple=False)
-        hidden = Adw.SwitchRow(title="Hidden")
+        hidden = SwitchRow(title="Hidden")
         for i in (name_row, cover, hidden):
             self.rows.append(i)
             group.add(i)
@@ -286,7 +286,7 @@ class DeckEditor(PopupDialog):
             group.add(i)
         if deck:
             name_row.set_text(deck.name)
-            name_row.connect("changed", self.__class__.name_changed)
+            name_row.connect("notify:;text", self.__class__.name_changed)
             deck.bind_property("hidden", hidden, "active", SYNC_BIND)
             deck.bind_property("cover", cover, "text", SYNC_BIND)
             deck.bind_property("new-cards-per-day", new_cards_per_day, "value", SYNC_BIND)
@@ -320,10 +320,10 @@ class DeckEditor(PopupDialog):
         r = Adw.SpinRow.new_with_range(0, 36500, 1)
         r.set_properties(value=36500, title="Maximum Interval")
         rows.append(r)
-        rows.append(Adw.SwitchRow(title="Enable Fuzzing", active=True))
+        rows.append(SwitchRow(title="Enable Fuzzing", active=True))
         for i in rows:
             self.rows.append(i)
-            if self.deck: self.deck.bind_property(i.get_title().lower().replace(" ", "_"), i, "tags" if isinstance(i, TagRow) else "active" if isinstance(i, Adw.SwitchRow) else "value", SYNC_BIND, convert_bind if isinstance(i, TagRow) else None, convert_bind if isinstance(i, TagRow) else None)
+            if self.deck: self.deck.bind_property(i.get_title().lower().replace(" ", "_"), i, "tags" if isinstance(i, TagRow) else "active" if isinstance(i, SwitchRow) else "value", SYNC_BIND, convert_bind if isinstance(i, TagRow) else None, convert_bind if isinstance(i, TagRow) else None)
             a.add_row(i)
         if self.deck:
             r = Button(t=Adw.ButtonRow, callback=self.__class__.reset_review_log, title="Reset Review Log", start_icon_name="edit-clear-all")
@@ -388,9 +388,9 @@ class DeckEditor(PopupDialog):
         if App.default.decks[self.rows[0].get_text()]: return Toast(f"{self.rows[0].get_text()} already exists")
         v = {"ID": max((i.id for i in App.default.decks), default=0) + 1}
         for i in self.rows:
-            if isinstance(i, Adw.EntryRow) or isinstance(i, URIRow):
+            if isinstance(i, EntryRow) or isinstance(i, URIRow):
                 v[i.get_title()] = i.get_text()
-            elif isinstance(i, Adw.SwitchRow):
+            elif isinstance(i, SwitchRow):
                 v[i.get_title()] = i.get_active()
             elif isinstance(i, Adw.SpinRow):
                 v[i.get_title()] = i.get_value()
@@ -572,7 +572,7 @@ class AnkiImport(Adw.Dialog):
         actions.add_action(Gio.SimpleAction.new("add-field", get_variant("str").get_type()))
         actions.lookup_action("add-field").connect("activate", self.__class__.add_field, self)
         self.deck = deck
-        header = Gtk.HeaderBar()
+        header = HeaderBar()
         toolbar.add_top_bar(header)
         self.apkg = f = ZipFile(file.peek_path())
         name = "collection.anki21"
@@ -620,7 +620,7 @@ class AnkiImport(Adw.Dialog):
         header.pack_start(Button(callback=self.__class__.start_import, css_classes=["suggested-action"], tooltip_text="Import", icon_name="document-send"))
         header.pack_end(Button(callback=self.__class__.set_media_location, tooltip_text="Media Location", icon_name="applications-multimedia"))
         b = Gtk.Box(css_classes=["linked"])
-        bottom_bar = Gtk.HeaderBar(title_widget=b, show_title_buttons=False)
+        bottom_bar = HeaderBar(title_widget=b, show_title_buttons=False)
         toolbar.add_bottom_bar(bottom_bar)
         if len(self.types) > 1: b.append(self.drop_down)
         self.decks_drop_down = Gtk.DropDown(css_classes=["raised"], model=Gtk.StringList.new(sorted(self.decks.keys(), key=alphabetical_sort)))
@@ -857,7 +857,7 @@ class CardsList(Bin):
         self.status.bind_property("visible", self.view, "visible", INVERT_BIND)
         toolbar.get_content().add_overlay(self.status)
         self.deck = deck
-        header = Gtk.HeaderBar()
+        header = HeaderBar()
         header.pack_start(Button(icon_name="document-new", tooltip_text="New Card", callback=self.__class__.new_card))
         header.pack_end(PopupDialogButton())
         toolbar.add_top_bar(header)
@@ -1117,7 +1117,7 @@ class CardEditor(PopupDialog):
             cards = []
         page = GroupsPage()
         toolbar = ToolbarView(content=page)
-        header = Gtk.HeaderBar()
+        header = HeaderBar()
         header.pack_end(PopupDialogButton())
         toolbar.add_top_bar(header)
         super().__init__(title=f"Edit {len(cards)} Cards" if len(cards) > 1 else "Edit Card" if cards else "New Card", content=toolbar, dialog_kwargs={"content_width": 580, "content_height": 500}, window_kwargs={"default_width": 580, "default_height": 500})
@@ -1147,7 +1147,7 @@ class CardEditor(PopupDialog):
         page.add(group)
         group = RowsGroup()
         page.add(group)
-        hidden = Adw.SwitchRow(title="Hidden")
+        hidden = SwitchRow(title="Hidden")
         self.rows.append(hidden)
         group.add(hidden)
         self.cards = cards
@@ -1163,7 +1163,7 @@ class CardEditor(PopupDialog):
             else:
                 for i in self.rows:
                     if i.get_title() in ("Front", "Back"): i.set_text("".join(self.__class__.split_common([(getattr(it, i.get_title().lower(), "") or "") for it in self.cards])))
-                    i.connect("notify::" + ("text" if isinstance(i, TextRow) else "active" if isinstance(i, Adw.SwitchRow) else "value" if isinstance(i, Adw.SpinRow) else "selected" if isinstance(i, Adw.ComboRow) else "date"), self.__class__.changed)
+                    i.connect("notify::" + ("text" if isinstance(i, TextRow) else "active" if isinstance(i, SwitchRow) else "value" if isinstance(i, Adw.SpinRow) else "selected" if isinstance(i, Adw.ComboRow) else "date"), self.__class__.changed)
         else: header.pack_start(Button(icon_name="list-add", tooltip_text="Add", callback=self.__class__.do_add))
         header.pack_start(Button(icon_name="applications-multimedia", tooltip_text="Add Media", callback=self.__class__.add_media))
         self.present(root)
@@ -1378,9 +1378,9 @@ class CardEditor(PopupDialog):
         v = {"Deck": self.deck.name, "ID": n}
         for i in self.rows:
             if i.get_ancestor(Adw.ExpanderRow) and not i.set: continue
-            if isinstance(i, Adw.EntryRow) or isinstance(i, URIRow) or isinstance(i, TextRow):
+            if isinstance(i, EntryRow) or isinstance(i, URIRow) or isinstance(i, TextRow):
                 v[i.get_title()] = i.get_text()
-            elif isinstance(i, Adw.SwitchRow):
+            elif isinstance(i, SwitchRow):
                 v[i.get_title()] = i.get_active()
             elif isinstance(i, Adw.SpinRow):
                 v[i.get_title()] = i.get_value()
@@ -1415,9 +1415,9 @@ class Review(Adw.BreakpointBin):
         status.bind_property("visible", card, "visible", INVERT_BIND)
         toolbar = ToolbarView(content=Gtk.Overlay(child=Gtk.ScrolledWindow(child=Gtk.Viewport(child=card))))
         toolbar.get_content().add_overlay(status)
-        header = Gtk.HeaderBar()
+        header = HeaderBar()
         toolbar.add_top_bar(header)
-        bottom = Gtk.HeaderBar(title_widget=Button(css_classes=["flat", "circular"], callback=self.__class__.button_change_sides), show_title_buttons=False)
+        bottom = HeaderBar(title_widget=Button(css_classes=["flat", "circular"], callback=self.__class__.button_change_sides), show_title_buttons=False)
         bottom.get_title_widget().bind_property("icon-name", bottom.get_title_widget(), "tooltip-text", DEFAULT_BIND, self.__class__.button_bind_tooltip)
         for n, d in enumerate(({"Good": "thumbs-up", "Easy": "face-cool"}, {"Again": "face-tired", "Hard": "thumbs-down"})):
             b = Gtk.Box(css_classes=["linked"])
@@ -1849,7 +1849,7 @@ class Stats(Adw.BreakpointBin):
     def __init__(self, deck):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
         toolbar = ToolbarView(content=Gtk.ScrolledWindow(child=box))
-        header = Gtk.HeaderBar()
+        header = HeaderBar()
         toolbar.add_top_bar(header)
         super().__init__(css_name="stats", child=toolbar, height_request=1, width_request=1)
         b = Adw.Breakpoint.new(Adw.BreakpointCondition.new_length(Adw.BreakpointConditionLengthType.MAX_WIDTH, 1000, Adw.LengthUnit.PX))
@@ -1970,7 +1970,7 @@ class Window(Window):
         toolbar = ToolbarView(content=Gtk.Overlay(child=scrolled))
         self.status = StatusPage(visible=False)
         toolbar.get_content().add_overlay(self.status)
-        header = Gtk.HeaderBar()
+        header = HeaderBar()
         m = Menu({
             "New Deck": "new-deck",
             "Import Data": "import-data",
