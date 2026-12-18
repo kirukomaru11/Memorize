@@ -33,7 +33,7 @@ class Context(Gtk.PopoverMenu):
             if not isinstance(widget, DeckWidget): return
             e = widget.deck.get_review()
             if e: return e.get_root().present()
-            p = Adw.NavigationPage.new(Review(widget.deck), "Review")
+            p = NavigationPage.new(Review(widget.deck), "Review")
             p.get_child().bind_property("name", p, "title", DEFAULT_BIND)
             widget.get_root().view.push(p)
         if action == "Edit":
@@ -46,7 +46,7 @@ class Context(Gtk.PopoverMenu):
             if isinstance(widget, DeckWidget): DeckEditor(widget.deck)
         if action == "Stats":
             if isinstance(widget, DeckWidget):
-                p = Adw.NavigationPage.new(Stats(widget.deck), "Stats")
+                p = NavigationPage.new(Stats(widget.deck), "Stats")
                 p.get_child().bind_property("name", p, "title", DEFAULT_BIND)
                 widget.get_root().view.push(p)
         if action == "Import Cards":
@@ -221,7 +221,7 @@ class Deck(ListObject):
     def delete(self):
         e = self.get_review()
         if e:
-            view = e.get_ancestor(Adw.NavigationView)
+            view = e.get_ancestor(NavigationView)
             if view:
                 view.get_visible_page().set_child(None)
                 view.pop()
@@ -263,8 +263,8 @@ class DeckEditor(PopupDialog):
         toolbar = ToolbarView(content=page)
         header = HeaderBar()
         toolbar.add_top_bar(header)
-        nav = Adw.NavigationView()
-        p = Adw.NavigationPage.new(toolbar, deck.name if deck else "New Deck")
+        nav = NavigationView()
+        p = NavigationPage.new(toolbar, deck.name if deck else "New Deck")
         nav.add(p)
         super().__init__(content=nav, dialog_kwargs={"content_width": 600, "content_height": 600}, window_kwargs={"default_width": 600, "default_height": 600})
         self.rows = []
@@ -275,9 +275,9 @@ class DeckEditor(PopupDialog):
         for i in (name_row, cover, hidden):
             self.rows.append(i)
             group.add(i)
-        new_cards_per_day = Adw.SpinRow.new_with_range(0, 1e3, 1)
+        new_cards_per_day = SpinRow.new_with_range(0, 1e3, 1)
         new_cards_per_day.set_properties(title="New Cards/Day", value=20)
-        new_cards_review_order = Adw.ComboRow(title="New Cards Review Order", model=self.__class__.new_cards_review_order_model)
+        new_cards_review_order = ComboRow(title="New Cards Review Order", model=self.__class__.new_cards_review_order_model)
         self.rows.append(new_cards_review_order)
         group = RowsGroup()
         page.add(group)
@@ -293,7 +293,7 @@ class DeckEditor(PopupDialog):
             deck.bind_property("new-cards-review-order", new_cards_review_order, "selected", SYNC_BIND, self.__class__.review_order_from, self.__class__.review_order_to)
             deck.bind_property("name", self, "title", DEFAULT_BIND)
             self.bind_property("title", p, "title", DEFAULT_BIND)
-            group.add(Button(t=Adw.ButtonRow, callback=self.__class__.push_cards, title="Cards", start_icon_name="folder-documents"))
+            group.add(Button(t=ButtonRow, callback=self.__class__.push_cards, title="Cards", start_icon_name="folder-documents"))
             header.pack_start(Button(callback=self.__class__.do_delete, icon_name="user-trash", tooltip_text="Delete", css_classes=("flat", "destructive-action",)))
         else: header.pack_start(Button(icon_name="list-add", tooltip_text="Add", callback=self.__class__.do_add))
         header.pack_end(PopupDialogButton())
@@ -308,16 +308,16 @@ class DeckEditor(PopupDialog):
 
     def do_advanced(self, page):
         group = RowsGroup()
-        a = Adw.ExpanderRow(title="Advanced")
+        a = ExpanderRow(title="Advanced")
         group.add(a)
         page.add(group)
         rows = []
-        r = Adw.SpinRow.new_with_range(0, 1, 0.1)
+        r = SpinRow.new_with_range(0, 1, 0.1)
         r.set_properties(value=0.9, title="Desired Retention")
         rows.append(r)
         rows.append(TagRow(allow_duplicates=True, tags=["60", "600"], title="Learning Steps", tag="Step"))
         rows.append(TagRow(allow_duplicates=True, tags=["600"], title="Relearning Steps", tag="Step"))
-        r = Adw.SpinRow.new_with_range(0, 36500, 1)
+        r = SpinRow.new_with_range(0, 36500, 1)
         r.set_properties(value=36500, title="Maximum Interval")
         rows.append(r)
         rows.append(SwitchRow(title="Enable Fuzzing", active=True))
@@ -326,7 +326,7 @@ class DeckEditor(PopupDialog):
             if self.deck: self.deck.bind_property(i.get_title().lower().replace(" ", "_"), i, "tags" if isinstance(i, TagRow) else "active" if isinstance(i, SwitchRow) else "value", SYNC_BIND, convert_bind if isinstance(i, TagRow) else None, convert_bind if isinstance(i, TagRow) else None)
             a.add_row(i)
         if self.deck:
-            r = Button(t=Adw.ButtonRow, callback=self.__class__.reset_review_log, title="Reset Review Log", start_icon_name="edit-clear-all")
+            r = Button(t=ButtonRow, callback=self.__class__.reset_review_log, title="Reset Review Log", start_icon_name="edit-clear-all")
             r.add_css_class("destructive-action")
             a.add_row(r)
 
@@ -349,7 +349,7 @@ class DeckEditor(PopupDialog):
     @staticmethod
     def push_cards(b):
         self = DeckEditor.get_self(b)
-        p = Adw.NavigationPage.new(CardsList(self.deck), "Cards")
+        p = NavigationPage.new(CardsList(self.deck), "Cards")
         self.get_content().push(p)
 
     @staticmethod
@@ -392,7 +392,7 @@ class DeckEditor(PopupDialog):
                 v[i.get_title()] = i.get_text()
             elif isinstance(i, SwitchRow):
                 v[i.get_title()] = i.get_active()
-            elif isinstance(i, Adw.SpinRow):
+            elif isinstance(i, SpinRow):
                 v[i.get_title()] = i.get_value()
             elif isinstance(i, TagRow):
                 v[i.get_title()] = " ".join(i.tags)
@@ -1022,7 +1022,7 @@ class CardsList(Bin):
         l = []
         for i in DeckEditor.get_all():
             for p in i.get_content():
-                if isinstance(p, Adw.NavigationPage) and isinstance(p.get_child(), CardsList) and not p.get_child() in l: l.append(p.get_child())
+                if isinstance(p, NavigationPage) and isinstance(p.get_child(), CardsList) and not p.get_child() in l: l.append(p.get_child())
         return l
 
     def hidden_changed(column, a=None):
@@ -1166,7 +1166,7 @@ class CardEditor(PopupDialog):
             else:
                 for i in self.rows:
                     if i.get_title() in ("Front", "Back"): i.set_text("".join(self.__class__.split_common([(getattr(it, i.get_title().lower(), "") or "") for it in self.cards])))
-                    i.connect("notify::" + ("text" if isinstance(i, TextRow) else "active" if isinstance(i, SwitchRow) else "value" if isinstance(i, Adw.SpinRow) else "selected" if isinstance(i, Adw.ComboRow) else "date"), self.__class__.changed)
+                    i.connect("notify::" + ("text" if isinstance(i, TextRow) else "active" if isinstance(i, SwitchRow) else "value" if isinstance(i, SpinRow) else "selected" if isinstance(i, ComboRow) else "date"), self.__class__.changed)
         else: header.pack_start(Button(icon_name="list-add", tooltip_text="Add", callback=self.__class__.do_add))
         header.pack_start(Button(icon_name="applications-multimedia", tooltip_text="Add Media", callback=self.__class__.add_media))
         self.present(root)
@@ -1223,18 +1223,18 @@ class CardEditor(PopupDialog):
     def do_advanced(self, page):
         group = RowsGroup()
         page.add(group)
-        a = Adw.ExpanderRow(title="Advanced")
+        a = ExpanderRow(title="Advanced")
         group.add(a)
         rows = []
-        r = Adw.ComboRow(title="State", model=self.__class__.state_model)
+        r = ComboRow(title="State", model=self.__class__.state_model)
         rows.append(r)
-        r = Adw.SpinRow.new_with_range(0, 1e3, 1)
+        r = SpinRow.new_with_range(0, 1e3, 1)
         r.set_properties(value=0, title="Step")
         rows.append(r)
-        r = Adw.SpinRow.new_with_range(0.001, 100.0, 0.5)
+        r = SpinRow.new_with_range(0.001, 100.0, 0.5)
         r.set_properties(value=0, title="Stability")
         rows.append(r)
-        r = Adw.SpinRow.new_with_range(1.0, 10.0, 0.1)
+        r = SpinRow.new_with_range(1.0, 10.0, 0.1)
         r.set_properties(value=0, title="Difficulty")
         rows.append(r)
         rows.append(DateRow(title="Due"))
@@ -1242,11 +1242,11 @@ class CardEditor(PopupDialog):
         for i in rows:
             if self.cards and len(self.cards) == 1:
                 card = self.cards[0]
-                card.bind_property(i.get_title().lower().replace(" ", "-"), i, "value" if isinstance(i, Adw.SpinRow) else "date" if isinstance(i, DateRow) else "selected", SYNC_BIND, self.__class__.state_from if i.get_title() == "State" else convert_bind, self.__class__.state_to if i.get_title() == "State" else convert_bind if not i.get_title() in ("State", "Due") else None)
+                card.bind_property(i.get_title().lower().replace(" ", "-"), i, "value" if isinstance(i, SpinRow) else "date" if isinstance(i, DateRow) else "selected", SYNC_BIND, self.__class__.state_from if i.get_title() == "State" else convert_bind, self.__class__.state_to if i.get_title() == "State" else convert_bind if not i.get_title() in ("State", "Due") else None)
             elif not self.cards:
                 if not i.get_title() in ("State", "Due"):
                     i.set = False
-                    i.connect(f"notify::{'value' if isinstance(i, Adw.SpinRow) else 'date'}", self.__class__.apply_value)
+                    i.connect(f"notify::{'value' if isinstance(i, SpinRow) else 'date'}", self.__class__.apply_value)
                 else:
                     i.set = True
             self.rows.append(i)
@@ -1380,16 +1380,16 @@ class CardEditor(PopupDialog):
         n += 1
         v = {"Deck": self.deck.name, "ID": n}
         for i in self.rows:
-            if i.get_ancestor(Adw.ExpanderRow) and not i.set: continue
+            if i.get_ancestor(ExpanderRow) and not i.set: continue
             if isinstance(i, EntryRow) or isinstance(i, URIRow) or isinstance(i, TextRow):
                 v[i.get_title()] = i.get_text()
             elif isinstance(i, SwitchRow):
                 v[i.get_title()] = i.get_active()
-            elif isinstance(i, Adw.SpinRow):
+            elif isinstance(i, SpinRow):
                 v[i.get_title()] = i.get_value()
             elif isinstance(i, DateRow):
                 v[i.get_title()] = i.get_date()
-            elif isinstance(i, Adw.ComboRow):
+            elif isinstance(i, ComboRow):
                 v[i.get_title()] = i.get_selected_item().get_string()
         App.default.data.new(table="Cards", names=tuple(v.keys()), values=tuple(v.values()))
         App.default.cards.add(v)
@@ -1397,7 +1397,7 @@ class CardEditor(PopupDialog):
         e = self.deck.get_review()
         if e: e.start()
 
-class Review(Adw.BreakpointBin):
+class Review(BreakpointBin):
     title = GObject.Property(type=Gtk.Label)
     deck = GObject.Property(type=Deck)
     status = GObject.Property(type=StatusPage)
@@ -1434,7 +1434,7 @@ class Review(Adw.BreakpointBin):
         card.bind_property("visible", toolbar, "reveal-bottom-bars", DEFAULT_BIND)
         super().__init__(css_name="review", child=toolbar, height_request=1, width_request=1)
         self.connect("notify::root", self.__class__.root_changed)
-        b = Adw.Breakpoint.new(Adw.BreakpointCondition.new_length(Adw.BreakpointConditionLengthType.MAX_WIDTH, 800, Adw.LengthUnit.PX))
+        b = Breakpoint.new(BreakpointCondition.new_length(BreakpointConditionLengthType.MAX_WIDTH, 800, LengthUnit.PX))
         b.add_setter(card.get_parent(), "vscroll-policy", Gtk.ScrollablePolicy.NATURAL)
         for i in ("apply", "unapply"): b.connect(i, self.update_size)
         self.add_breakpoint(b)
@@ -1515,11 +1515,11 @@ class Review(Adw.BreakpointBin):
     def automatic_mode_changed(a, c, self):
         if a.get_state().unpack() and self.cards:
             g = RowsGroup()
-            r = Adw.SpinRow.new_with_range(1, 1e3, 1)
+            r = SpinRow.new_with_range(1, 1e3, 1)
             r.set_title("Seconds")
             self.bind_property("automatic-mode-seconds", r, "value", SYNC_BIND)
             g.add(r)
-            r = Adw.ComboRow(title="Action", model=self.__class__.acts)
+            r = ComboRow(title="Action", model=self.__class__.acts)
             self.bind_property("automatic-mode-action", r, "selected", SYNC_BIND, selected_item_bind, selected_item_bind)
             g.add(r)
             d = Prompt(callback=self.__class__.do_automatic_dialog, heading="Automatic Mode", extra_child=g, confirm_callback=False)
@@ -1634,10 +1634,10 @@ class Review(Adw.BreakpointBin):
         if a.get_name() == "new-card": CardEditor(deck=self.deck)
         if a.get_name() == "pop-out":
             self.actions.lookup_action("pop-out").set_enabled(False)
-            view = self.get_ancestor(Adw.NavigationView)
+            view = self.get_ancestor(NavigationView)
             view.get_visible_page().set_child(None)
             view.pop()
-            w = Adw.ApplicationWindow(application=App.default, title="Review", content=Adw.ToastOverlay(child=self))
+            w = ApplicationWindow(application=App.default, title="Review", content=ToastOverlay(child=self))
             self.bind_property("name", w, "title", DEFAULT_BIND)
             w.present()
 
@@ -1651,10 +1651,10 @@ class Review(Adw.BreakpointBin):
         l = []
         if Window.current:
             for i in Window.current.view:
-                if isinstance(i, Adw.NavigationPage) and isinstance(i.get_child(), Review):
+                if isinstance(i, NavigationPage) and isinstance(i.get_child(), Review):
                     if not i.get_child() in l: l.append(i.get_child())
         for i in Gtk.Window.list_toplevels():
-            if isinstance(i, Adw.ApplicationWindow) and not isinstance(i, Window) and isinstance(i.get_content().get_child(), Review):
+            if isinstance(i, ApplicationWindow) and not isinstance(i, Window) and isinstance(i.get_content().get_child(), Review):
                 if not i.get_content().get_child() in l: l.append(i.get_content().get_child())
         return l
 
@@ -1846,7 +1846,7 @@ class Review(Adw.BreakpointBin):
         Task.invoke(box.grab_focus)
         Task.invoke(self.autoplay)
 
-class Stats(Adw.BreakpointBin):
+class Stats(BreakpointBin):
     deck = GObject.Property(type=Deck)
     box = GObject.Property(type=Gtk.Box)
     def __init__(self, deck):
@@ -1855,7 +1855,7 @@ class Stats(Adw.BreakpointBin):
         header = HeaderBar()
         toolbar.add_top_bar(header)
         super().__init__(css_name="stats", child=toolbar, height_request=1, width_request=1)
-        b = Adw.Breakpoint.new(Adw.BreakpointCondition.new_length(Adw.BreakpointConditionLengthType.MAX_WIDTH, 1000, Adw.LengthUnit.PX))
+        b = Breakpoint.new(BreakpointCondition.new_length(BreakpointConditionLengthType.MAX_WIDTH, 1000, LengthUnit.PX))
         for i in ("apply", "unapply"): b.connect(i, self.update_size)
         self.add_breakpoint(b)
         self.box = box
@@ -1960,13 +1960,13 @@ class Window(Window):
     drop_target_gtypes = (DeckWidget,)
     def __init__(self):
         super().__init__()
-        self.breakpoint = Adw.Breakpoint.new(Adw.BreakpointCondition.new_length(Adw.BreakpointConditionLengthType.MAX_WIDTH, 400, Adw.LengthUnit.PX))
+        self.breakpoint = Breakpoint.new(BreakpointCondition.new_length(BreakpointConditionLengthType.MAX_WIDTH, 400, LengthUnit.PX))
         self.add_breakpoint(self.breakpoint)
         for i in ("Default Width", "Default Height", "Maximized"): App.default.lookup_action(i.lower().replace(" ", "-")).bind_property("state", self, i.lower().replace(" ", "-"), SYNC_BIND, unpack_bind, variant_bind)
         self.add_actions(("review-edit-deck", Review.edit_deck))
         self.add_action(Gio.SimpleAction.new("context", get_variant("str").get_type()))
         self.lookup_action("context").connect("activate", Context.activate, self)
-        self.view = Adw.NavigationView()
+        self.view = NavigationView()
         self.catalog = WrapBox(child_spacing=10, line_spacing=10)
         scrolled = Gtk.ScrolledWindow(child=self.catalog)
         scrolled.connect("edge-reached", self.__class__.load_more)
@@ -1991,7 +1991,7 @@ class Window(Window):
         search = Gtk.Revealer(css_name="find", transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN, transition_duration=300, halign=Gtk.Align.CENTER, child=self.search, valign=Gtk.Align.START)
         header.pack_end(Button(t=Gtk.ToggleButton, icon_name="edit-find", tooltip_text="Search", bindings=[(None, "active", search, "reveal-child", SYNC_BIND)]))
         toolbar.get_content().add_overlay(search)
-        self.decks_page = Adw.NavigationPage.new(toolbar, "Decks")
+        self.decks_page = NavigationPage.new(toolbar, "Decks")
         self.view.add(self.decks_page)
         self.set_content(self.view)
         self.do_search()
