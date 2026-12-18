@@ -286,7 +286,7 @@ class DeckEditor(PopupDialog):
             group.add(i)
         if deck:
             name_row.set_text(deck.name)
-            name_row.connect("notify:;text", self.__class__.name_changed)
+            name_row.connect("notify::text", self.__class__.name_changed)
             deck.bind_property("hidden", hidden, "active", SYNC_BIND)
             deck.bind_property("cover", cover, "text", SYNC_BIND)
             deck.bind_property("new-cards-per-day", new_cards_per_day, "value", SYNC_BIND)
@@ -552,7 +552,7 @@ class Card(ListObject):
         self.due = GLib.DateTime.new_from_iso8601(card.due.isoformat(), GLib.TimeZone.new_utc()) if card.due else None
         self.last_review = GLib.DateTime.new_from_iso8601(card.last_review.isoformat(), GLib.TimeZone.new_utc()) if card.last_review else None
 
-class AnkiImport(Adw.Dialog):
+class AnkiImport(PopupDialog):
     card = GObject.Property(type=object)
     deck = GObject.Property(type=Deck)
     file = GObject.Property(type=Gio.File)
@@ -566,9 +566,10 @@ class AnkiImport(Adw.Dialog):
     def __init__(self, file, deck, root=None):
         page = GroupsPage()
         toolbar = ToolbarView(content=page)
-        super().__init__(title="Import Cards", child=toolbar, content_width=540, content_height=540)
+        super().__init__(title="Import Cards", content=toolbar, default_width=540, default_height=540)
         actions = Gio.SimpleActionGroup()
-        self.insert_action_group("importcards", actions)
+        self.dialog.insert_action_group("importcards", actions)
+        self.window.insert_action_group("importcards", actions)
         actions.add_action(Gio.SimpleAction.new("add-field", get_variant("str").get_type()))
         actions.lookup_action("add-field").connect("activate", self.__class__.add_field, self)
         self.deck = deck
@@ -625,7 +626,6 @@ class AnkiImport(Adw.Dialog):
         if len(self.types) > 1: b.append(self.drop_down)
         self.decks_drop_down = Gtk.DropDown(css_classes=["raised"], model=Gtk.StringList.new(sorted(self.decks.keys(), key=alphabetical_sort)))
         if len(self.decks) > 1: b.append(self.decks_drop_down)
-        self.connect("closed", self.__class__.do_close)
         self.present(root)
         bu = Button(t=Gtk.MenuButton, icon_name="document-new", tooltip_text="Add Field")
         if self.drop_down.get_parent() or self.decks_drop_down.get_parent(): b.prepend(bu)
@@ -670,7 +670,7 @@ class AnkiImport(Adw.Dialog):
 
     @staticmethod
     def set_media_location(b):
-        self = b.get_ancestor(AnkiImport)
+        self = AnkiImport.get_self(b)
         if not self: return
         Gtk.FileDialog().select_folder(self.get_root(), None, AnkiImport.do_set_media_location, self)
 
@@ -681,7 +681,7 @@ class AnkiImport(Adw.Dialog):
 
     @staticmethod
     def start_import(b):
-        self = b.get_ancestor(AnkiImport)
+        self = AnkiImport.get_self(b)
         if not self: return
         if not self.drop_down.get_selected_item(): return self.close()
         self.set_child(Spinner())
@@ -739,11 +739,14 @@ class AnkiImport(Adw.Dialog):
         Task.invoke(Toast, f"Added one card to {self.deck.name}" if n == 1 else f"Added {n} cards to {self.deck.name}")
 
     @staticmethod
-    def do_close(self):
-        self.data.close()
-        self.apkg.close()
+    def do_close(w):
+        self = getattr(w, "popup_dialog", None)
+        if not self: return
+        if self.data: self.data.close()
+        if self.apkg: self.apkg.close()
         delete(self.data.path)
         self.file = self.types = self.deck = self.apkg = self.data = None
+        PopupDialog.do_close(w)
 
     @staticmethod
     def unicase(a, b):
@@ -762,7 +765,7 @@ class AnkiImport(Adw.Dialog):
     @staticmethod
     def preview_bind(b, v):
         if not v: return ""
-        self = b.get_property("source").get_ancestor(AnkiImport)
+        self = AnkiImport.get_self(b.get_property("source"))
         if not self: return
         t = self.drop_down.get_selected_item().get_string() if self.drop_down.get_selected_item() else ""
         if b.get_property("source").get_title() == "Back":
@@ -795,7 +798,7 @@ class AnkiImport(Adw.Dialog):
     def fields_menu(b, v):
         if not v: return
         v = v.get_string()
-        return Menu(dict((i, f"importcards.add-field::{i}") for i in b.get_property("target").get_ancestor(AnkiImport).types[v]["Fields"]))
+        return Menu(dict((i, f"importcards.add-field::{i}") for i in AnkiImport.get_self(b.get_property("target")).types[v]["Fields"]))
 
     @staticmethod
     def add_field(a, s, d):
