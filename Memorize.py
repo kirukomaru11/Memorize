@@ -203,7 +203,13 @@ class Deck(ListObject):
         t = self.__class__.__name__ + "s"
         c = "Name = ?"
         if p == "Cover":
-            self.cover_paintable = None
+            if App.default.medias.get(getattr(self.cover_paintable, "uri", ""), None): del App.default.medias[self.cover_paintable.uri]
+            if self.cover:
+                co = get_cover(self.cover)
+                if isinstance(co, Gdk.Paintable):
+                    self.cover_paintable = co
+            else:
+                self.cover_paintable = None
         if p == "Hidden":
             if Window.current: Window.current.do_search()
         if isinstance(v, list):
@@ -351,6 +357,7 @@ class DeckEditor(PopupDialog):
         self = DeckEditor.get_self(w)
         if not self: return
         n = App.default.decks[self.get_title()]
+        if not n: return
         if not w.get_text(): return Toast("Name can't be empty")
         if w.get_text() == n.name: return
         if App.default.decks[w.get_text()]: return Toast(f"{w.get_text()} already exists!")
@@ -397,24 +404,24 @@ class DeckEditor(PopupDialog):
 class DeckWidget(Gtk.Button):
     deck = GObject.Property(type=Deck)
     def __init__(self, deck=None):
-        avatar = Adw.Avatar(size=250, show_initials=True)
-        avatar.bind_property("text", avatar, "tooltip-text", DEFAULT_BIND)
-        super().__init__(overflow=Gtk.Overflow.HIDDEN, child=avatar)
-        if Window.current: Window.current.breakpoint.add_setter(avatar, "size", 130)
+        super().__init__(overflow=Gtk.Overflow.HIDDEN, child=Media(avatar=True, controls=False))
+        if Window.current: Window.current.breakpoint.add_setter(self.get_child().avatar, "size", 130)
         self.add_css_class("flat")
         self.add_css_class("circular")
         self.add_css_class("deck")
+        self.bind_property("name", self, "tooltip-text", DEFAULT_BIND)
         self.deck = deck
-        if self.deck:
-            self.deck.bind_property("name", avatar, "text", DEFAULT_BIND)
-            self.deck.bind_property("cover-paintable", avatar, "custom-image", DEFAULT_BIND)
-            if not self.deck.cover_paintable:
-                cover = self.deck.cover
-                if cover:
-                    c = get_cover(cover)
-                    self.deck.cover_paintable = Adw.SpinnerPaintable.new(self) if c == True else c
-                    if c == True:
-                        self.deck.cover_paintable.uri = cover
+        self.deck.bind_property("name", self, "name", DEFAULT_BIND)
+        self.deck.bind_property("cover-paintable", self.get_child(), "media-stream", DEFAULT_BIND)
+        self.get_child().avatar.set_properties(css_classes=[], show_initials=True, size=250)
+        self.bind_property("name", self.get_child().avatar, "text", DEFAULT_BIND)
+        self.deck.bind_property("cover", self.get_child().avatar, "css-classes", DEFAULT_BIND, self.__class__.avatar_bind)
+        if not self.deck.cover_paintable and self.deck.cover:
+            c = get_cover(self.deck.cover)
+            self.deck.cover_paintable = None if not isinstance(c, Gdk.Paintable) else c
+
+    @staticmethod
+    def avatar_bind(b, v): return ["spinner"] if v and not b.get_property("source").cover_paintable else []
 
     @staticmethod
     def do_clicked(self): Context.action(self.get_root(), widget=self, action="Review")
@@ -1831,7 +1838,7 @@ class Review(Adw.BreakpointBin):
                     w.uri = i
                     Task.invoke(b.append, w)
                     c = get_cover(i)
-                    w.media_stream = Adw.SpinnerPaintable.new(w) if isinstance(c, PaintableTask) else c
+                    w.media_stream = None if isinstance(c, PaintableTask) else c
             elif text: Task.invoke(box.append, text)
         Task.invoke(box.grab_focus)
         Task.invoke(self.autoplay)
@@ -2199,6 +2206,7 @@ def get_cover(uri):
         r = App.default.medias[uri]
         return None if isinstance(r, PaintableTask) else r
     App.default.medias[uri] = PaintableTask(func=finish_func, uri=uri, media_stream_args={"loop": False, "playing": False, "volume": 1})
+    App.default.medias[uri].uri = uri
     return App.default.medias[uri]
 
 def finish_func(p):
