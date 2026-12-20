@@ -1637,7 +1637,7 @@ class Review(BreakpointBin):
             view = self.get_ancestor(NavigationView)
             view.get_visible_page().set_child(None)
             view.pop()
-            w = ApplicationWindow(application=App.default, title="Review", content=ToastOverlay(child=self))
+            w = Window(title="Review", content=self)
             self.bind_property("name", w, "title", DEFAULT_BIND)
             w.present()
 
@@ -1654,8 +1654,8 @@ class Review(BreakpointBin):
                 if isinstance(i, NavigationPage) and isinstance(i.get_child(), Review):
                     if not i.get_child() in l: l.append(i.get_child())
         for i in Gtk.Window.list_toplevels():
-            if isinstance(i, ApplicationWindow) and not isinstance(i, Window) and isinstance(i.get_content().get_child(), Review):
-                if not i.get_content().get_child() in l: l.append(i.get_content().get_child())
+            if isinstance(i, Window) and isinstance(i.get_content(), Review):
+                if not i.get_content() in l: l.append(i.get_content())
         return l
 
     @staticmethod
