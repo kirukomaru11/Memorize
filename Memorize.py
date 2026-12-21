@@ -266,7 +266,7 @@ class DeckEditor(PopupDialog):
         nav = NavigationView()
         p = NavigationPage.new(toolbar, deck.name if deck else "New Deck")
         nav.add(p)
-        super().__init__(content=nav, dialog_kwargs={"content_width": 600, "content_height": 600}, window_kwargs={"default_width": 600, "default_height": 600})
+        super().__init__(content=nav, default_width=600, default_height=600)
         self.rows = []
         self.deck = deck
         name_row = EntryRow(title="Name")
@@ -568,10 +568,9 @@ class AnkiImport(PopupDialog):
         toolbar = ToolbarView(content=page)
         super().__init__(title="Import Cards", content=toolbar, default_width=540, default_height=540)
         actions = Gio.SimpleActionGroup()
-        self.dialog.insert_action_group("importcards", actions)
-        self.window.insert_action_group("importcards", actions)
         actions.add_action(Gio.SimpleAction.new("add-field", get_variant("str").get_type()))
         actions.lookup_action("add-field").connect("activate", self.__class__.add_field, self)
+        toolbar.insert_action_group("importcards", actions)
         self.deck = deck
         header = HeaderBar()
         toolbar.add_top_bar(header)
@@ -684,7 +683,7 @@ class AnkiImport(PopupDialog):
         self = AnkiImport.get_self(b)
         if not self: return
         if not self.drop_down.get_selected_item(): return self.close()
-        self.set_child(Spinner())
+        self.set_content(Spinner())
         Task(self.do_import).start()
 
     def do_import(self):
@@ -740,7 +739,7 @@ class AnkiImport(PopupDialog):
 
     @staticmethod
     def do_close(w):
-        self = getattr(w, "popup_dialog", None)
+        self = PopupDialog.get_self(w)
         if not self: return
         if self.data: self.data.close()
         if self.apkg: self.apkg.close()
@@ -1009,7 +1008,7 @@ class CardsList(Bin):
             if not w or w.get_first_child().__class__.__name__ != "GtkColumnViewCellWidget":
                 if widget: return (w, card)
                 return card
-            card = int(w.get_first_child().get_first_child().get_label())
+            card = int(w.get_first_child().get_first_child().get_first_child().get_label())
             for i in self.deck.get_cards():
                 if i.id == card:
                     card = i
@@ -1123,9 +1122,8 @@ class CardEditor(PopupDialog):
         header = HeaderBar()
         header.pack_end(PopupDialogButton())
         toolbar.add_top_bar(header)
-        super().__init__(title=f"Edit {len(cards)} Cards" if len(cards) > 1 else "Edit Card" if cards else "New Card", content=toolbar, dialog_kwargs={"content_width": 580, "content_height": 500}, window_kwargs={"default_width": 580, "default_height": 500})
+        super().__init__(title=f"Edit {len(cards)} Cards" if len(cards) > 1 else "Edit Card" if cards else "New Card", content=toolbar, default_width=580, default_height=500)
         self.rows = []
-        for i in (self.window, self.dialog): Window.controller_init(self, widget=i)
         if cards:
             box = Gtk.Box(css_name="search")
             find = Gtk.SearchEntry(hexpand=True, placeholder_text="Find")
