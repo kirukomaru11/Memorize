@@ -33,9 +33,8 @@ class Context(Gtk.PopoverMenu):
             if not isinstance(widget, DeckWidget): return
             e = widget.deck.get_review()
             if e: return e.get_root().present()
-            p = NavigationPage.new(Review(widget.deck), "Review")
+            p = widget.get_root().view.push(child=Review(widget.deck), title="Review")
             p.get_child().bind_property("name", p, "title", DEFAULT_BIND)
-            widget.get_root().view.push(p)
         if action == "Edit":
             if isinstance(widget, Card):
                 if hasattr(window, "get_selected"):
@@ -46,9 +45,8 @@ class Context(Gtk.PopoverMenu):
             if isinstance(widget, DeckWidget): DeckEditor(widget.deck)
         if action == "Stats":
             if isinstance(widget, DeckWidget):
-                p = NavigationPage.new(Stats(widget.deck), "Stats")
+                p = widget.get_root().view.push(child=Stats(widget.deck), title="Stats")
                 p.get_child().bind_property("name", p, "title", DEFAULT_BIND)
-                widget.get_root().view.push(p)
         if action == "Import Cards":
             deck = False
             if isinstance(window, CardsList):
@@ -252,6 +250,11 @@ class Deck(ListObject):
                 kwargs[name] = tuple(timedelta(seconds=int(i)) for i in l.split(" "))
         return Scheduler(**kwargs)
 
+class CardsRow(PageRow):
+    def do_activate(b):
+        self = DeckEditor.get_self(b)
+        self.get_content().push(child=CardsList(self.deck), title="Cards")
+
 class DeckEditor(PopupDialog):
     deck = GObject.Property(type=Deck)
     rows = GObject.Property(type=object)
@@ -264,8 +267,7 @@ class DeckEditor(PopupDialog):
         header = HeaderBar()
         toolbar.add_top_bar(header)
         nav = NavigationView()
-        p = NavigationPage.new(toolbar, deck.name if deck else "New Deck")
-        nav.add(p)
+        p = nav.add(child=toolbar, title=deck.name if deck else "New Deck")
         super().__init__(content=nav, default_width=600, default_height=600)
         self.rows = []
         self.deck = deck
@@ -293,7 +295,7 @@ class DeckEditor(PopupDialog):
             deck.bind_property("new-cards-review-order", new_cards_review_order, "selected", SYNC_BIND, self.__class__.review_order_from, self.__class__.review_order_to)
             deck.bind_property("name", self, "title", DEFAULT_BIND)
             self.bind_property("title", p, "title", DEFAULT_BIND)
-            group.add(Button(t=ButtonRow, callback=self.__class__.push_cards, title="Cards", start_icon_name="folder-documents"))
+            group.add(CardsRow(title="Cards"))
             header.pack_start(Button(callback=self.__class__.do_delete, icon_name="user-trash", tooltip_text="Delete", css_classes=("flat", "destructive-action",)))
         else: header.pack_start(Button(icon_name="list-add", tooltip_text="Add", callback=self.__class__.do_add))
         header.pack_end(PopupDialogButton())
@@ -345,12 +347,6 @@ class DeckEditor(PopupDialog):
         p = Prompt(heading="Reset Review Log?", confirm_callback=False, callback=self.__class__.do_actually_reset_review_log)
         p.editor = self
         p.present(self.get_root())
-
-    @staticmethod
-    def push_cards(b):
-        self = DeckEditor.get_self(b)
-        p = NavigationPage.new(CardsList(self.deck), "Cards")
-        self.get_content().push(p)
 
     @staticmethod
     def name_changed(w, p=None):
@@ -1021,7 +1017,7 @@ class CardsList(Bin):
         l = []
         for i in DeckEditor.get_all():
             for p in i.get_content():
-                if isinstance(p, NavigationPage) and isinstance(p.get_child(), CardsList) and not p.get_child() in l: l.append(p.get_child())
+                if isinstance(p, CardsList) and not p in l: l.append(p)
         return l
 
     def hidden_changed(column, a=None):
@@ -1632,10 +1628,8 @@ class Review(BreakpointBin):
         if a.get_name() == "new-card": CardEditor(deck=self.deck)
         if a.get_name() == "pop-out":
             self.actions.lookup_action("pop-out").set_enabled(False)
-            view = self.get_ancestor(NavigationView)
-            view.get_visible_page().set_child(None)
-            view.pop()
-            w = Window(title="Review", content=self)
+            self.get_ancestor(NavigationView).pop()
+            w = UtilsWindow(default_width=360, default_height=720, title="Review", content=self)
             self.bind_property("name", w, "title", DEFAULT_BIND)
             w.present()
 
@@ -1649,8 +1643,8 @@ class Review(BreakpointBin):
         l = []
         if Window.current:
             for i in Window.current.view:
-                if isinstance(i, NavigationPage) and isinstance(i.get_child(), Review):
-                    if not i.get_child() in l: l.append(i.get_child())
+                if isinstance(i, Review):
+                    if not i in l: l.append(i)
         for i in Gtk.Window.list_toplevels():
             if isinstance(i, Window) and isinstance(i.get_content(), Review):
                 if not i.get_content() in l: l.append(i.get_content())
@@ -1953,7 +1947,9 @@ class Stats(BreakpointBin):
                 self.box.append(box)
             elif i: self.box.append(i)
 
-class Window(Window):
+UtilsWindow = Window
+
+class Window(UtilsWindow):
     context = GObject.Property(type=Context)
     drop_target_gtypes = (DeckWidget,)
     def __init__(self):
@@ -1989,8 +1985,7 @@ class Window(Window):
         search = Gtk.Revealer(css_name="find", transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN, transition_duration=300, halign=Gtk.Align.CENTER, child=self.search, valign=Gtk.Align.START)
         header.pack_end(Button(t=Gtk.ToggleButton, icon_name="edit-find", tooltip_text="Search", bindings=[(None, "active", search, "reveal-child", SYNC_BIND)]))
         toolbar.get_content().add_overlay(search)
-        self.decks_page = NavigationPage.new(toolbar, "Decks")
-        self.view.add(self.decks_page)
+        self.view.add(child=toolbar, title="Decks")
         self.set_content(self.view)
         self.do_search()
         self.present()
@@ -2251,7 +2246,7 @@ card media:first-child picture { margin: 0px 0px 8px 0px; }
 card media:last-child picture { margin: 8px 0px 0px 0px; }
 card media:only-child picture { margin: 0px; }
 card media graphicsoffload > media-controls { margin: 0px; }
-navigation-view-page > toolbarview > overlay > scrolledwindow > viewport > wrap-box { margin: 10px; }
+stack > toolbarview > overlay > scrolledwindow > viewport > wrap-box { margin: 10px; }
 searchbar search { border-spacing: 6px; padding: 0px 18px; }
 find entry.search { border-radius: 9px; backdrop-filter: blur(20px) brightness(0.9); }
 :drop(active) .highlight { box-shadow: 0 0 0 2px var(--accent-bg-color); }
