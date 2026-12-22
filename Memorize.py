@@ -401,7 +401,6 @@ class DeckWidget(Gtk.Button):
     deck = GObject.Property(type=Deck)
     def __init__(self, deck=None):
         super().__init__(overflow=Gtk.Overflow.HIDDEN, child=Media(avatar=True, controls=False))
-        if Window.current: Window.current.breakpoint.add_setter(self.get_child().avatar, "size", 130)
         self.add_css_class("flat")
         self.add_css_class("circular")
         self.add_css_class("deck")
@@ -410,6 +409,7 @@ class DeckWidget(Gtk.Button):
         self.deck.bind_property("name", self, "name", DEFAULT_BIND)
         self.deck.bind_property("cover-paintable", self.get_child(), "media-stream", DEFAULT_BIND)
         self.get_child().avatar.set_properties(css_classes=[], show_initials=True, size=250)
+        if Window.current: Window.current.add_setter(self.get_child().avatar, "size", 130, at_max_width=400)
         self.bind_property("name", self.get_child().avatar, "text", DEFAULT_BIND)
         self.deck.bind_property("cover", self.get_child().avatar, "css-classes", DEFAULT_BIND, self.__class__.avatar_bind)
         if not self.deck.cover_paintable and self.deck.cover:
@@ -1428,10 +1428,9 @@ class Review(BreakpointBin):
         card.bind_property("visible", toolbar, "reveal-bottom-bars", DEFAULT_BIND)
         super().__init__(css_name="review", child=toolbar, height_request=1, width_request=1)
         self.connect("notify::root", self.__class__.root_changed)
-        b = Breakpoint.new(BreakpointCondition.new_length(BreakpointConditionLengthType.MAX_WIDTH, 800, LengthUnit.PX))
-        b.add_setter(card.get_parent(), "vscroll-policy", Gtk.ScrollablePolicy.NATURAL)
-        for i in ("apply", "unapply"): b.connect(i, self.update_size)
-        self.add_breakpoint(b)
+        self.add_setter(card.get_parent(), "vscroll-policy", Gtk.ScrollablePolicy.NATURAL, at_max_width=800)
+        self.add_callback(self.remove_small, at_min_width=800)
+        self.add_callback(self.add_small, at_max_width=799)
         self.title = Gtk.Label(css_classes=["title"], use_markup=True)
         for i in ("name", "cards"): self.connect(f"notify::{i}", self.__class__.set_title)
         header.set_title_widget(self.title)
@@ -1472,9 +1471,8 @@ class Review(BreakpointBin):
         self.deck.bind_property("name", self, "name", DEFAULT_BIND)
         self.start()
 
-    def update_size(self, b):
-        if not self.get_current_breakpoint(): Task.invoke(self.add_css_class, "small")
-        else: Task.invoke(self.remove_css_class, "small")
+    def remove_small(self): self.remove_css_class("small")
+    def add_small(self): self.add_css_class("small")
 
     @staticmethod
     def do_automatic_action(b):
@@ -1847,19 +1845,22 @@ class Stats(BreakpointBin):
         header = HeaderBar()
         toolbar.add_top_bar(header)
         super().__init__(css_name="stats", child=toolbar, height_request=1, width_request=1)
-        b = Breakpoint.new(BreakpointCondition.new_length(BreakpointConditionLengthType.MAX_WIDTH, 1000, LengthUnit.PX))
-        for i in ("apply", "unapply"): b.connect(i, self.update_size)
-        self.add_breakpoint(b)
+        self.add_callback(self.remove_small, at_min_width=1000)
+        self.add_callback(self.add_small, at_max_width=999)
         self.box = box
         self.deck = deck
         self.deck.bind_property("name", self, "name", DEFAULT_BIND)
         self.start()
 
-    def update_size(self, b):
+    def remove_small(self):
         for i in self.box:
-            if isinstance(i, Gtk.Box) and isinstance(i.get_last_child(), BarChart): i.get_last_child().set_property("height-request", 120 if not self.get_current_breakpoint() else 300)
-        if not self.get_current_breakpoint(): Task.invoke(self.add_css_class, "small")
-        else: Task.invoke(self.remove_css_class, "small")
+            if isinstance(i, Gtk.Box) and isinstance(i.get_last_child(), BarChart): i.get_last_child().set_property("height-request", 300)
+        self.remove_css_class("small")
+
+    def add_small(self):
+        for i in self.box:
+            if isinstance(i, Gtk.Box) and isinstance(i.get_last_child(), BarChart): i.get_last_child().set_property("height-request", 120)
+        self.add_css_class("small")
 
     def start(self):
         while self.box.get_first_child(): self.box.get_first_child().unparent()
@@ -1954,8 +1955,6 @@ class Window(UtilsWindow):
     drop_target_gtypes = (DeckWidget,)
     def __init__(self):
         super().__init__()
-        self.breakpoint = Breakpoint.new(BreakpointCondition.new_length(BreakpointConditionLengthType.MAX_WIDTH, 400, LengthUnit.PX))
-        self.add_breakpoint(self.breakpoint)
         for i in ("Default Width", "Default Height", "Maximized"): App.default.lookup_action(i.lower().replace(" ", "-")).bind_property("state", self, i.lower().replace(" ", "-"), SYNC_BIND, unpack_bind, variant_bind)
         self.add_actions(("review-edit-deck", Review.edit_deck))
         self.add_action(Gio.SimpleAction.new("context", get_variant("str").get_type()))
