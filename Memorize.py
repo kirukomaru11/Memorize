@@ -201,7 +201,8 @@ class Deck(ListObject):
         t = self.__class__.__name__ + "s"
         c = "Name = ?"
         if p == "Cover":
-            if App.default.medias.get(getattr(self.cover_paintable, "uri", ""), None): del App.default.medias[self.cover_paintable.uri]
+            u = getattr(self.cover_paintable, "uri", "")
+            if u and App.default.medias.get(u, None): del App.default.medias[u]
             if self.cover:
                 co = get_cover(self.cover)
                 if isinstance(co, Gdk.Paintable):
@@ -408,16 +409,16 @@ class DeckWidget(Gtk.Button):
         self.deck = deck
         self.deck.bind_property("name", self, "name", DEFAULT_BIND)
         self.deck.bind_property("cover-paintable", self.get_child(), "media-stream", DEFAULT_BIND)
-        self.get_child().avatar.set_properties(css_classes=[], show_initials=True, size=250)
+        self.get_child().avatar.set_properties(size=250)
         if Window.current: Window.current.add_setter(self.get_child().avatar, "size", 130, at_max_width=400)
         self.bind_property("name", self.get_child().avatar, "text", DEFAULT_BIND)
-        self.deck.bind_property("cover", self.get_child().avatar, "css-classes", DEFAULT_BIND, self.__class__.avatar_bind)
+        self.deck.bind_property("cover", self.get_child().avatar, "spinner", DEFAULT_BIND, self.__class__.avatar_bind)
         if not self.deck.cover_paintable and self.deck.cover:
             c = get_cover(self.deck.cover)
             self.deck.cover_paintable = None if not isinstance(c, Gdk.Paintable) else c
 
     @staticmethod
-    def avatar_bind(b, v): return ["spinner"] if v and not b.get_property("source").cover_paintable else []
+    def avatar_bind(b, v): return v and not b.get_property("source").cover_paintable
 
     @staticmethod
     def do_clicked(self): Context.action(self.get_root(), widget=self, action="Review")
