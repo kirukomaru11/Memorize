@@ -221,9 +221,7 @@ class Deck(ListObject):
         e = self.get_review()
         if e:
             view = e.get_ancestor(NavigationView)
-            if view:
-                view.get_visible_page().set_child(None)
-                view.pop()
+            if view: view.pop()
             else: e.get_root().close()
         App.default.data.delete(table="Cards", conditions="Deck = ?", conds=(self.name,))
         Reviews.clear("Deck = ?", (self.name,))
@@ -1301,7 +1299,7 @@ class CardEditor(PopupDialog):
         if r != "confirm":
             del p.editor
             return
-        uri = p.get_extra_child().get_row(0).get_text()
+        uri = p.get_text()
         a = "/" + uri_decode(uri).strip("/")
         if has_prefix(a, App.default.data_folder.get_path()):
             uri = uri_encode("/" + a.split(App.default.data_folder.get_path(), 1)[-1].strip("/")).replace("///", "//")
@@ -1312,9 +1310,7 @@ class CardEditor(PopupDialog):
     @staticmethod
     def add_media(b):
         self = CardEditor.get_self(b)
-        group = RowsGroup()
-        group.add(URIRow(multiple=False))
-        p = Prompt(callback=self.__class__.do_add_media, confirm_callback=False, heading="Add URI", extra_child=group)
+        p = EntryPrompt(uri=True, uri_multiple=False, callback=self.__class__.do_add_media, confirm_callback=False, heading="Add URI")
         p.editor = self
         p.present(self.get_root())
 
